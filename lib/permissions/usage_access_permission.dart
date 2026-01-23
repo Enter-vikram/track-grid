@@ -1,4 +1,4 @@
-import 'dart:io';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/services.dart';
 
 class UsageAccessPermission {
@@ -6,7 +6,7 @@ class UsageAccessPermission {
       MethodChannel('track_grid/usage_access');
 
   static Future<void> openSettings() async {
-    if (!Platform.isAndroid) return;
+    if (kIsWeb) return;
 
     try {
       await _channel.invokeMethod('openUsageAccessSettings');
