@@ -10,11 +10,13 @@ import 'widgets/app_row.dart';
 
 import 'permissions/usage_access_permission.dart';
 import 'services/app_state_service.dart';
+import 'services/spotify_sync_service.dart';
 import 'pages/onboarding_page.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final seen = await AppStateService.hasSeenOnboarding();
+  SpotifySyncService.startMockSync();
   runApp(TrackGridApp(seen: seen));
 }
 
@@ -118,31 +120,52 @@ class _DashboardPageState extends State<DashboardPage> {
 
               const SizedBox(height: 20),
 
-              /// SPOTIFY PLACEHOLDER
-              Card(
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                child: const Padding(
-                  padding: EdgeInsets.all(20),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        "Spotify",
-                        style: TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.w600,
-                        ),
+              /// SPOTIFY INTEGRATION
+              StreamBuilder<SpotifyState>(
+                stream: SpotifySyncService.stream,
+                builder: (context, snapshot) {
+                  final state = snapshot.data;
+                  return Card(
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.all(20),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            "Spotify",
+                            style: TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          Row(
+                            children: [
+                              Icon(
+                                Icons.music_note,
+                                color: state != null ? Colors.green : Colors.grey,
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  state != null
+                                      ? "🎵 Playing: ${state.title} by ${state.artist}"
+                                      : "🎵 Waiting for sync...",
+                                  style: TextStyle(
+                                    color: state != null ? Colors.white : Colors.grey,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
                       ),
-                      SizedBox(height: 12),
-                      Text(
-                        "🎵 Currently Playing\n(Spotify integration later)",
-                        style: TextStyle(color: Colors.grey),
-                      ),
-                    ],
-                  ),
-                ),
+                    ),
+                  );
+                },
               ),
 
               const SizedBox(height: 20),

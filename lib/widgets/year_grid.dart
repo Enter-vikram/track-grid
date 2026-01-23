@@ -14,10 +14,10 @@ class YearGrid extends StatefulWidget {
 
 class _YearGridState extends State<YearGrid> {
   OverlayEntry? _tooltip;
+  int? _selectedIdx;
 
-  // Tooltip sizing + padding
-  static const double _tooltipWidth = 180;
-  static const double _tooltipHeight = 120;
+  static const double _tooltipWidth = 200;
+  static const double _tooltipHeight = 140;
   static const double _gap = 12;
 
   int _score(DaySummary d) {
@@ -45,23 +45,22 @@ class _YearGridState extends State<YearGrid> {
   void _hideTooltip() {
     _tooltip?.remove();
     _tooltip = null;
+    setState(() => _selectedIdx = null);
   }
 
-  void _showTooltip(BuildContext context, Offset pos, DaySummary d) {
+  void _showTooltip(BuildContext context, Offset pos, DaySummary d, int index) {
     _hideTooltip();
+    setState(() => _selectedIdx = index);
 
     final screen = MediaQuery.of(context).size;
-
     double left = pos.dx + _gap;
     double top = pos.dy + _gap;
 
-    // Clamp horizontally
     if (left + _tooltipWidth > screen.width) {
       left = screen.width - _tooltipWidth - _gap;
     }
     if (left < _gap) left = _gap;
 
-    // Clamp vertically
     if (top + _tooltipHeight > screen.height) {
       top = pos.dy - _tooltipHeight - _gap;
     }
@@ -72,7 +71,7 @@ class _YearGridState extends State<YearGrid> {
         left: left,
         top: top,
         child: _AnimatedTooltip(
-          child: _TooltipContent(d: d),
+          child: _TooltipContent(d: d, mode: widget.mode),
         ),
       ),
     );
@@ -98,19 +97,19 @@ class _YearGridState extends State<YearGrid> {
           itemBuilder: (_, i) {
             final d = widget.days[i];
             final s = _score(d);
+            final isSelected = _selectedIdx == i;
 
             return GestureDetector(
               onTapDown: (details) {
-                _showTooltip(
-                  context,
-                  details.globalPosition,
-                  d,
-                );
+                _showTooltip(context, details.globalPosition, d, i);
               },
               child: Container(
                 decoration: BoxDecoration(
                   color: _color(_level(s)),
                   borderRadius: BorderRadius.circular(4),
+                  border: isSelected
+                      ? Border.all(color: Colors.white, width: 2)
+                      : null,
                 ),
               ),
             );
@@ -121,14 +120,11 @@ class _YearGridState extends State<YearGrid> {
   }
 }
 
-/* -----------------------------
- * Tooltip UI
- * ----------------------------- */
-
 class _TooltipContent extends StatelessWidget {
   final DaySummary d;
+  final int mode;
 
-  const _TooltipContent({required this.d});
+  const _TooltipContent({required this.d, required this.mode});
 
   @override
   Widget build(BuildContext context) {
@@ -136,7 +132,7 @@ class _TooltipContent extends StatelessWidget {
       child: Material(
         color: Colors.transparent,
         child: Container(
-          width: 180,
+          width: 200,
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
             color: const Color(0xFF161B22),
@@ -151,23 +147,26 @@ class _TooltipContent extends StatelessWidget {
             ],
           ),
           child: DefaultTextStyle(
-            style: const TextStyle(
-              color: Colors.white,
-              fontSize: 12,
-            ),
+            style: const TextStyle(color: Colors.white, fontSize: 12),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
                   d.date.toString().split(' ')[0],
-                  style: const TextStyle(fontWeight: FontWeight.w600),
+                  style: const TextStyle(fontWeight: FontWeight.bold),
                 ),
-                const SizedBox(height: 6),
-                Text("Score: ${d.score}"),
-                Text("Steps: ${d.steps}"),
-                Text("Active: ${d.activeMinutes} min"),
-                Text("Screen: ${d.screenMinutes} min"),
+                const Divider(color: Color(0xFF30363D)),
+                if (mode == 0 || mode == 2) ...[
+                  Text("Score: ${d.score}"),
+                  Text("Steps: ${d.steps}"),
+                  Text("Active: ${d.activeMinutes} min"),
+                ],
+                if (mode == 1 || mode == 2) ...[
+                  if (mode == 2) const SizedBox(height: 4),
+                  Text("Screen: ${d.screenMinutes} min"),
+                  Text("Unlocks: ${d.screenMinutes ~/ 15}"), // Mocked
+                ],
               ],
             ),
           ),
@@ -177,22 +176,15 @@ class _TooltipContent extends StatelessWidget {
   }
 }
 
-/* -----------------------------
- * Fade + Scale animation
- * ----------------------------- */
-
 class _AnimatedTooltip extends StatefulWidget {
   final Widget child;
-
   const _AnimatedTooltip({required this.child});
-
   @override
   State<_AnimatedTooltip> createState() => _AnimatedTooltipState();
 }
 
 class _AnimatedTooltipState extends State<_AnimatedTooltip> {
   bool _visible = false;
-
   @override
   void initState() {
     super.initState();
