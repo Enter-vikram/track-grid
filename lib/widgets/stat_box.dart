@@ -13,7 +13,7 @@ class StatBox extends StatelessWidget {
         margin: const EdgeInsets.symmetric(horizontal: 4),
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
-          color: const Color(0xFF0D1117),
+          color: const Color(0xFF2C2C2E),
           borderRadius: BorderRadius.circular(12),
         ),
         child: Column(

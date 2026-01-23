@@ -10,30 +10,61 @@ class SummaryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Logic for streak: balance fitness (score > 50) and screen (< 300)
+    final isBalanced = today.score > 50 && today.screenMinutes < 300;
+
     return Card(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       child: Padding(
-        padding: const EdgeInsets.all(20),
+        padding: const EdgeInsets.all(24),
         child: Column(
           children: [
-            Text(
-              today.score.toString(),
-              style: const TextStyle(
-                fontSize: 42,
-                fontWeight: FontWeight.bold,
-                color: Color(0xFF238636),
-              ),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      "Daily Balance Streak",
+                      style: TextStyle(color: Colors.grey, fontSize: 14),
+                    ),
+                    Text(
+                      "🔥 7 days",
+                      style: TextStyle(
+                        fontSize: 24,
+                        fontWeight: FontWeight.bold,
+                        color: isBalanced ? const Color(0xFFFF9500) : Colors.grey,
+                      ),
+                    ),
+                  ],
+                ),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: isBalanced ? Colors.green.withOpacity(0.1) : Colors.grey.withOpacity(0.1),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Text(
+                    isBalanced ? "Balanced" : "Unbalanced",
+                    style: TextStyle(
+                      color: isBalanced ? Colors.green : Colors.grey,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ],
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 24),
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceEvenly,
               children: [
-                ActivityRing(label: "Steps", value: today.steps, max: 15000, color: const Color(0xFF26A641)),
-                ActivityRing(label: "Active", value: today.activeMinutes, max: 180, color: const Color(0xFFFF9500)),
-                ActivityRing(label: "Screen", value: today.screenMinutes, max: 480, color: const Color(0xFFFF3B30)),
+                ActivityRing(label: "Steps", value: today.steps, max: 15000, color: const Color(0xFFFF9500)),
+                ActivityRing(label: "Active", value: today.activeMinutes, max: 180, color: Colors.green),
+                ActivityRing(label: "Screen", value: today.screenMinutes, max: 480, color: Colors.white),
               ],
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 24),
             Row(
               children: [
                 StatBox("👟 Steps", today.steps.toString()),

@@ -35,10 +35,10 @@ class _YearGridState extends State<YearGrid> {
   }
 
   Color _color(int l) => const [
-        Color(0xFF161B22),
-        Color(0xFF0E4429),
-        Color(0xFF006D32),
-        Color(0xFF26A641),
+        Color(0xFF1C1C1E),
+        Color(0xFF3A3A3C),
+        Color(0xFF5A5A5C),
+        Color(0xFFFF9500),
         Color(0xFF39D353),
       ][l];
 
@@ -135,14 +135,14 @@ class _TooltipContent extends StatelessWidget {
           width: 200,
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
-            color: const Color(0xFF161B22),
+            color: const Color(0xFF1C1C1E),
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: const Color(0xFF30363D)),
+            border: Border.all(color: const Color(0xFF2C2C2E)),
             boxShadow: const [
               BoxShadow(
-                color: Colors.black54,
-                blurRadius: 12,
-                offset: Offset(0, 6),
+                color: Colors.black26,
+                blurRadius: 10,
+                offset: Offset(0, 4),
               ),
             ],
           ),

@@ -30,8 +30,14 @@ class TrackGridApp extends StatelessWidget {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       theme: ThemeData.dark(useMaterial3: true).copyWith(
-        scaffoldBackgroundColor: const Color(0xFF0D1117),
-        cardColor: const Color(0xFF161B22),
+        scaffoldBackgroundColor: const Color(0xFF000000),
+        cardColor: const Color(0xFF1C1C1E),
+        primaryColor: const Color(0xFFFF9500), // Orange
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: const Color(0xFFFF9500),
+          brightness: Brightness.dark,
+          surface: const Color(0xFF1C1C1E),
+        ),
       ),
       home: seen
           ? const DashboardPage()
@@ -210,28 +216,42 @@ class _DashboardPageState extends State<DashboardPage> {
 
               const SizedBox(height: 20),
 
-              /// APP USAGE (STATIC MVP)
+              /// APP USAGE (REPORTS & LIMITS)
               Card(
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16),
+                  borderRadius: BorderRadius.circular(20),
                 ),
-                child: const Padding(
-                  padding: EdgeInsets.all(20),
+                child: Padding(
+                  padding: const EdgeInsets.all(24),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        "App Usage",
-                        style: TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.w600,
-                        ),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          const Text(
+                            "App Usage Reports",
+                            style: TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          TextButton(
+                            onPressed: () {},
+                            child: const Text("Set Limits", style: TextStyle(color: Color(0xFFFF9500))),
+                          ),
+                        ],
                       ),
-                      SizedBox(height: 12),
-                      AppRow("Instagram", "1h 32m"),
-                      AppRow("YouTube", "1h 10m"),
-                      AppRow("Chrome", "48m"),
-                      AppRow("WhatsApp", "32m"),
+                      const SizedBox(height: 12),
+                      const AppRow("Instagram", "1h 32m"),
+                      const AppRow("YouTube", "1h 10m"),
+                      const AppRow("Chrome", "48m"),
+                      const AppRow("WhatsApp", "32m"),
+                      const Divider(height: 32, color: Color(0xFF2C2C2E)),
+                      const Text(
+                        "Downtime: Scheduled (10 PM - 7 AM)",
+                        style: TextStyle(color: Colors.grey, fontSize: 13),
+                      ),
                     ],
                   ),
                 ),

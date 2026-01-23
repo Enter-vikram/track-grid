@@ -1,0 +1,69 @@
+---
+
+## Fitness App Overview
+
+A versatile fitness app that tracks your **activity**, **heart rate**, and **sleep patterns**. It integrates with a wide range of wearables and provides **personalized insights, coaching, and goals** based on individual activity levels.
+
+Designed for runners and cyclists, apps like **Strava** track **routes, distance, and pace**, and include social features that allow users to connect with friends and share their workouts for motivation and accountability.
+
+---
+
+## Screen Time
+
+### Key Features of Screen Time
+
+**App Limits**
+Set daily time limits for specific apps or categories. Once the limit is reached, the app is temporarily restricted until the next day.
+
+**Downtime**
+Schedule time periods during which only essential apps, such as Phone or Messages, are available. This helps users disconnect during specific hours, especially at night.
+
+**Usage Reports**
+View detailed reports showing how much time is spent on each app and how frequently the device is picked up. These insights help identify usage patterns and encourage healthier habits.
+
+**Content & Privacy Restrictions**
+Parents can restrict access to specific content and manage a child’s app usage remotely using Family Sharing.
+
+---
+
+## Combined Experience: Daily Balance Streak
+
+Introduce a **Daily Balance Streak 🔥**, inspired by Snapchat-style streaks.
+
+* The streak continues only when users maintain a healthy balance between **activity** and **screen usage**.
+* Example:
+  **Daily Balance Streak 🔥 7 days**
+* This encourages consistency without blocking apps or enforcing hard limits.
+
+No fake data.
+No shaming.
+Just gentle habit reinforcement.
+
+---
+
+## Design Principles
+
+The app should follow **Apple-style UI/UX principles**:
+
+* Clarity over clutter
+* Minimalism over feature overload
+* Subtle feedback instead of aggressive alerts
+* Consistent spacing, typography, and hierarchy
+
+The design should feel **calm, trustworthy, and premium**.
+
+---
+
+## Color Usage Priority (Most Important → Least Important)
+
+1. **Orange** – Primary actions and highlights
+2. **Black / Dark Gray** – Text and primary content
+3. **White / Off-White** – Background surfaces
+4. **Gray Scale** – UI structure (cards, dividers, borders)
+5. **Green** – Positive states, success, balance indicators
+6. **Red** – Errors, warnings, destructive actions
+
+This is the recommended **color priority order** for a clean, modern app UI.
+
+---
+

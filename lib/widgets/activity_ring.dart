@@ -52,7 +52,7 @@ class _RingPainter extends CustomPainter {
     final radius = size.width / 2 - 6;
 
     final bg = Paint()
-      ..color = const Color(0xFF21262D)
+      ..color = const Color(0xFF2C2C2E)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 10;
 
