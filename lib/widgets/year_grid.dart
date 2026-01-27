@@ -1,6 +1,7 @@
 import 'dart:math';
 import 'package:flutter/material.dart';
 import '../models/day_summary.dart';
+import '../core/app_colors.dart';
 
 class YearGrid extends StatefulWidget {
   final List<DaySummary> days;
@@ -27,19 +28,17 @@ class _YearGridState extends State<YearGrid> {
   }
 
   int _level(int v) {
-    if (v > 70) return 4;
-    if (v > 45) return 3;
-    if (v > 25) return 2;
-    if (v > 10) return 1;
+    if (v > 70) return 3;
+    if (v > 45) return 2;
+    if (v > 25) return 1;
     return 0;
   }
 
-  Color _color(int l) => const [
-        Color(0xFF1C1C1E),
-        Color(0xFF3A3A3C),
-        Color(0xFF5A5A5C),
-        Color(0xFFFF9500),
-        Color(0xFF39D353),
+  Color _color(int l) => [
+        AppColors.gridInactive,
+        AppColors.gridMuted,
+        AppColors.gridStandard,
+        AppColors.gridHigh,
       ][l];
 
   void _hideTooltip() {
@@ -81,6 +80,24 @@ class _YearGridState extends State<YearGrid> {
 
   @override
   Widget build(BuildContext context) {
+    if (widget.days.isEmpty) {
+      return Container(
+        height: 110,
+        decoration: BoxDecoration(
+          color: AppColors.secondarySurface,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: AppColors.divider),
+        ),
+        child: const Center(
+          child: Text(
+            "No activity data. Enable permissions to start tracking.",
+            style: TextStyle(color: AppColors.mutedText, fontSize: 13),
+            textAlign: TextAlign.center,
+          ),
+        ),
+      );
+    }
+
     return GestureDetector(
       behavior: HitTestBehavior.translucent,
       onTap: _hideTooltip,
@@ -108,7 +125,7 @@ class _YearGridState extends State<YearGrid> {
                   color: _color(_level(s)),
                   borderRadius: BorderRadius.circular(4),
                   border: isSelected
-                      ? Border.all(color: Colors.white, width: 2)
+                      ? const BorderSide(color: AppColors.primaryText, width: 2)
                       : null,
                 ),
               ),
@@ -135,9 +152,9 @@ class _TooltipContent extends StatelessWidget {
           width: 200,
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
-            color: const Color(0xFF1C1C1E),
+            color: AppColors.tooltipSurface,
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: const Color(0xFF2C2C2E)),
+            border: Border.all(color: AppColors.divider),
             boxShadow: const [
               BoxShadow(
                 color: Colors.black26,
@@ -147,25 +164,28 @@ class _TooltipContent extends StatelessWidget {
             ],
           ),
           child: DefaultTextStyle(
-            style: const TextStyle(color: Colors.white, fontSize: 12),
+            style: const TextStyle(color: AppColors.primaryText, fontSize: 12),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
                   d.date.toString().split(' ')[0],
-                  style: const TextStyle(fontWeight: FontWeight.bold),
+                  style: const TextStyle(
+                    fontWeight: FontWeight.bold,
+                    color: AppColors.primaryText,
+                  ),
                 ),
-                const Divider(color: Color(0xFF30363D)),
+                const Divider(color: AppColors.divider),
                 if (mode == 0 || mode == 2) ...[
-                  Text("Score: ${d.score}"),
-                  Text("Steps: ${d.steps}"),
-                  Text("Active: ${d.activeMinutes} min"),
+                  Text("Score: ${d.score}", style: const TextStyle(color: AppColors.secondaryText)),
+                  Text("Steps: ${d.steps}", style: const TextStyle(color: AppColors.secondaryText)),
+                  Text("Active: ${d.activeMinutes} min", style: const TextStyle(color: AppColors.secondaryText)),
                 ],
                 if (mode == 1 || mode == 2) ...[
                   if (mode == 2) const SizedBox(height: 4),
-                  Text("Screen: ${d.screenMinutes} min"),
-                  Text("Unlocks: ${d.screenMinutes ~/ 15}"), // Mocked
+                  Text("Screen: ${d.screenMinutes} min", style: const TextStyle(color: AppColors.secondaryText)),
+                  Text("Unlocks: ${d.screenMinutes ~/ 15}", style: const TextStyle(color: AppColors.secondaryText)),
                 ],
               ],
             ),
@@ -175,6 +195,7 @@ class _TooltipContent extends StatelessWidget {
     );
   }
 }
+
 
 class _AnimatedTooltip extends StatefulWidget {
   final Widget child;

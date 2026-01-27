@@ -13,6 +13,8 @@ import 'services/app_state_service.dart';
 import 'services/spotify_sync_service.dart';
 import 'pages/onboarding_page.dart';
 
+import 'core/app_colors.dart';
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final seen = await AppStateService.hasSeenOnboarding();
@@ -30,13 +32,18 @@ class TrackGridApp extends StatelessWidget {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       theme: ThemeData.dark(useMaterial3: true).copyWith(
-        scaffoldBackgroundColor: const Color(0xFF000000),
-        cardColor: const Color(0xFF1C1C1E),
-        primaryColor: const Color(0xFFFF9500), // Orange
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: const Color(0xFFFF9500),
-          brightness: Brightness.dark,
-          surface: const Color(0xFF1C1C1E),
+        scaffoldBackgroundColor: AppColors.appBackground,
+        cardColor: AppColors.primaryCard,
+        dividerColor: AppColors.divider,
+        textTheme: const TextTheme(
+          bodyLarge: TextStyle(color: AppColors.primaryText),
+          bodyMedium: TextStyle(color: AppColors.primaryText),
+          titleLarge: TextStyle(color: AppColors.primaryText),
+        ),
+        colorScheme: const ColorScheme.dark(
+          surface: AppColors.primaryCard,
+          onSurface: AppColors.primaryText,
+          primary: AppColors.buttonText,
         ),
       ),
       home: seen
@@ -60,17 +67,37 @@ class DashboardPage extends StatefulWidget {
 
 class _DashboardPageState extends State<DashboardPage> {
   int mode = 0; // 0 = fitness, 1 = screen, 2 = combined
-  late final List<DaySummary> days;
+  List<DaySummary>? days;
+  bool hasPermission = false;
 
   @override
   void initState() {
     super.initState();
-    days = generateFakeYearData();
+    _loadData();
+  }
+
+  Future<void> _loadData() async {
+    // Simulate permission check
+    final granted = await UsageAccessPermission.isGranted();
+    setState(() {
+      hasPermission = granted;
+      if (granted) {
+        days = generateFakeYearData();
+      } else {
+        days = []; // Empty state
+      }
+    });
   }
 
   @override
   Widget build(BuildContext context) {
-    final today = days.last;
+    if (days == null) {
+      return const Scaffold(
+        body: Center(child: CircularProgressIndicator()),
+      );
+    }
+
+    final today = days!.isNotEmpty ? days!.last : null;
 
     return Scaffold(
       body: SafeArea(
@@ -81,48 +108,63 @@ class _DashboardPageState extends State<DashboardPage> {
             children: [
               const Text(
                 "Today",
-                style: TextStyle(fontSize: 28, fontWeight: FontWeight.w600),
+                style: TextStyle(
+                  fontSize: 28,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.primaryText,
+                ),
               ),
               const SizedBox(height: 16),
 
               /// SUMMARY
-              SummaryCard(today: today),
+              if (today != null)
+                SummaryCard(today: today)
+              else
+                _buildEmptyState("No data available for today."),
 
               const SizedBox(height: 16),
 
               /// 🔐 USAGE ACCESS PERMISSION CTA
-              Card(
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.all(20),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text(
-                        "Screen Time Access",
-                        style: TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.w600,
+              if (!hasPermission)
+                Card(
+                  color: AppColors.primaryCard,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
+                    side: const BorderSide(color: AppColors.divider),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.all(20),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          "Screen Time Access",
+                          style: TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.primaryText,
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: 8),
-                      const Text(
-                        "Enable Usage Access to track app usage accurately.",
-                        style: TextStyle(color: Colors.grey),
-                      ),
-                      const SizedBox(height: 12),
-                      ElevatedButton(
-                        onPressed: () {
-                          UsageAccessPermission.openSettings();
-                        },
-                        child: const Text("Enable Usage Access"),
-                      ),
-                    ],
+                        const SizedBox(height: 8),
+                        const Text(
+                          "Enable Usage Access to track app usage accurately.",
+                          style: TextStyle(color: AppColors.secondaryText),
+                        ),
+                        const SizedBox(height: 12),
+                        TextButton(
+                          onPressed: () async {
+                            await UsageAccessPermission.openSettings();
+                            _loadData();
+                          },
+                          child: const Text(
+                            "Enable Usage Access",
+                            style: TextStyle(color: AppColors.buttonText),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
-              ),
 
               const SizedBox(height: 20),
 
@@ -132,8 +174,10 @@ class _DashboardPageState extends State<DashboardPage> {
                 builder: (context, snapshot) {
                   final state = snapshot.data;
                   return Card(
+                    color: AppColors.primaryCard,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(16),
+                      side: const BorderSide(color: AppColors.divider),
                     ),
                     child: Padding(
                       padding: const EdgeInsets.all(20),
@@ -145,6 +189,7 @@ class _DashboardPageState extends State<DashboardPage> {
                             style: TextStyle(
                               fontSize: 18,
                               fontWeight: FontWeight.w600,
+                              color: AppColors.primaryText,
                             ),
                           ),
                           const SizedBox(height: 12),
@@ -152,7 +197,9 @@ class _DashboardPageState extends State<DashboardPage> {
                             children: [
                               Icon(
                                 Icons.music_note,
-                                color: state != null ? Colors.green : Colors.grey,
+                                color: state != null
+                                    ? AppColors.spotifyIcon
+                                    : AppColors.mutedText,
                               ),
                               const SizedBox(width: 8),
                               Expanded(
@@ -161,7 +208,9 @@ class _DashboardPageState extends State<DashboardPage> {
                                       ? "🎵 Playing: ${state.title} by ${state.artist}"
                                       : "🎵 Waiting for sync...",
                                   style: TextStyle(
-                                    color: state != null ? Colors.white : Colors.grey,
+                                    color: state != null
+                                        ? AppColors.primaryText
+                                        : AppColors.mutedText,
                                   ),
                                 ),
                               ),
@@ -185,41 +234,38 @@ class _DashboardPageState extends State<DashboardPage> {
                     style: TextStyle(
                       fontSize: 18,
                       fontWeight: FontWeight.w600,
+                      color: AppColors.primaryText,
                     ),
                   ),
-                  ToggleButtons(
-                    borderRadius: BorderRadius.circular(8),
-                    isSelected: [mode == 0, mode == 1, mode == 2],
-                    onPressed: (i) => setState(() => mode = i),
-                    children: const [
-                      Padding(
-                        padding: EdgeInsets.symmetric(horizontal: 12),
-                        child: Text("Fitness"),
-                      ),
-                      Padding(
-                        padding: EdgeInsets.symmetric(horizontal: 12),
-                        child: Text("Screen"),
-                      ),
-                      Padding(
-                        padding: EdgeInsets.symmetric(horizontal: 12),
-                        child: Text("Combined"),
-                      ),
-                    ],
-                  )
+                  Container(
+                    decoration: BoxDecoration(
+                      color: AppColors.secondarySurface,
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Row(
+                      children: [
+                        _buildTab("Fitness", mode == 0, () => setState(() => mode = 0)),
+                        _buildTab("Screen", mode == 1, () => setState(() => mode = 1)),
+                        _buildTab("Combined", mode == 2, () => setState(() => mode = 2)),
+                      ],
+                    ),
+                  ),
                 ],
               ),
 
               const SizedBox(height: 12),
 
               /// YEAR GRID
-              YearGrid(days: days, mode: mode),
+              YearGrid(days: days!, mode: mode),
 
               const SizedBox(height: 20),
 
               /// APP USAGE (REPORTS & LIMITS)
               Card(
+                color: AppColors.primaryCard,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(20),
+                  side: const BorderSide(color: AppColors.divider),
                 ),
                 child: Padding(
                   padding: const EdgeInsets.all(24),
@@ -234,23 +280,38 @@ class _DashboardPageState extends State<DashboardPage> {
                             style: TextStyle(
                               fontSize: 18,
                               fontWeight: FontWeight.bold,
+                              color: AppColors.primaryText,
                             ),
                           ),
                           TextButton(
                             onPressed: () {},
-                            child: const Text("Set Limits", style: TextStyle(color: Color(0xFFFF9500))),
+                            child: const Text(
+                              "Set Limits",
+                              style: TextStyle(color: AppColors.buttonText),
+                            ),
                           ),
                         ],
                       ),
                       const SizedBox(height: 12),
-                      const AppRow("Instagram", "1h 32m"),
-                      const AppRow("YouTube", "1h 10m"),
-                      const AppRow("Chrome", "48m"),
-                      const AppRow("WhatsApp", "32m"),
-                      const Divider(height: 32, color: Color(0xFF2C2C2E)),
+                      if (hasPermission) ...[
+                        const AppRow("Instagram", "1h 32m"),
+                        const AppRow("YouTube", "1h 10m"),
+                        const AppRow("Chrome", "48m"),
+                        const AppRow("WhatsApp", "32m"),
+                      ] else
+                        const Padding(
+                          padding: EdgeInsets.symmetric(vertical: 20),
+                          child: Center(
+                            child: Text(
+                              "No usage data. Enable permissions above.",
+                              style: TextStyle(color: AppColors.mutedText),
+                            ),
+                          ),
+                        ),
+                      const Divider(height: 32, color: AppColors.divider),
                       const Text(
                         "Downtime: Scheduled (10 PM - 7 AM)",
-                        style: TextStyle(color: Colors.grey, fontSize: 13),
+                        style: TextStyle(color: AppColors.mutedText, fontSize: 13),
                       ),
                     ],
                   ),
@@ -262,4 +323,44 @@ class _DashboardPageState extends State<DashboardPage> {
       ),
     );
   }
+
+  Widget _buildTab(String label, bool active, VoidCallback onTap) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        decoration: BoxDecoration(
+          color: active ? AppColors.activeTabBackground : Colors.transparent,
+          borderRadius: BorderRadius.circular(8),
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            color: active ? AppColors.primaryText : AppColors.secondaryText,
+            fontSize: 13,
+            fontWeight: active ? FontWeight.bold : FontWeight.normal,
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildEmptyState(String message) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(40),
+      decoration: BoxDecoration(
+        color: AppColors.primaryCard,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppColors.divider),
+      ),
+      child: Center(
+        child: Text(
+          message,
+          style: const TextStyle(color: AppColors.mutedText),
+        ),
+      ),
+    );
+  }
 }
+
