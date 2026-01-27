@@ -22,24 +22,25 @@ class _YearGridState extends State<YearGrid> {
   static const double _gap = 12;
 
   int _score(DaySummary d) {
-    if (widget.mode == 0) return min(100, d.score + 10);
-    if (widget.mode == 1) return max(0, 80 - d.score);
-    return d.score;
+    if (widget.mode == 0) return d.score ?? 0;
+    if (widget.mode == 1) return d.score ?? 0;
+    return d.score ?? 0;
   }
 
   int _level(int v) {
+    if (v == 0) return 0;
     if (v > 70) return 3;
     if (v > 45) return 2;
     if (v > 25) return 1;
     return 0;
   }
 
-  Color _color(int l) => [
+  Color _color(int l, bool hasData) => [
         AppColors.gridInactive,
         AppColors.gridMuted,
         AppColors.gridStandard,
         AppColors.gridHigh,
-      ][l];
+      ][hasData ? l : 0];
 
   void _hideTooltip() {
     _tooltip?.remove();
@@ -48,6 +49,7 @@ class _YearGridState extends State<YearGrid> {
   }
 
   void _showTooltip(BuildContext context, Offset pos, DaySummary d, int index) {
+    if (!d.hasAnyData) return; // No data = no interaction.
     _hideTooltip();
     setState(() => _selectedIdx = index);
 
@@ -80,7 +82,8 @@ class _YearGridState extends State<YearGrid> {
 
   @override
   Widget build(BuildContext context) {
-    if (widget.days.isEmpty) {
+    // If permission granted but no data (Case 2) or actually empty (Case 3 partial)
+    if (widget.days.isEmpty || !widget.days.any((d) => d.hasAnyData)) {
       return Container(
         height: 110,
         decoration: BoxDecoration(
@@ -90,7 +93,7 @@ class _YearGridState extends State<YearGrid> {
         ),
         child: const Center(
           child: Text(
-            "No activity data. Enable permissions to start tracking.",
+            "No data recorded for this period",
             style: TextStyle(color: AppColors.mutedText, fontSize: 13),
             textAlign: TextAlign.center,
           ),
@@ -122,7 +125,7 @@ class _YearGridState extends State<YearGrid> {
               },
               child: Container(
                 decoration: BoxDecoration(
-                  color: _color(_level(s)),
+                  color: _color(_level(s), d.hasAnyData),
                   borderRadius: BorderRadius.circular(4),
                   border: isSelected
                       ? Border.all(color: AppColors.primaryText, width: 2)
@@ -149,7 +152,7 @@ class _TooltipContent extends StatelessWidget {
       child: Material(
         color: Colors.transparent,
         child: Container(
-          width: 200,
+          width: 220,
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
             color: AppColors.tooltipSurface,
@@ -177,15 +180,27 @@ class _TooltipContent extends StatelessWidget {
                   ),
                 ),
                 const Divider(color: AppColors.divider),
-                if (mode == 0 || mode == 2) ...[
-                  Text("Score: ${d.score}", style: const TextStyle(color: AppColors.secondaryText)),
-                  Text("Steps: ${d.steps}", style: const TextStyle(color: AppColors.secondaryText)),
-                  Text("Active: ${d.activeMinutes} min", style: const TextStyle(color: AppColors.secondaryText)),
+                if (mode == 0) ...[
+                  // Fitness Tab
+                  _buildMetric("Score", d.score),
+                  _buildMetric("Steps", d.steps),
+                  _buildMetric("Active Minutes", d.activeMinutes),
+                  _buildMetric("Distance", d.distance, suffix: "m"),
+                  _buildMetric("Avg Pace", d.pace, suffix: " min/km"),
                 ],
-                if (mode == 1 || mode == 2) ...[
-                  if (mode == 2) const SizedBox(height: 4),
-                  Text("Screen: ${d.screenMinutes} min", style: const TextStyle(color: AppColors.secondaryText)),
-                  Text("Unlocks: ${d.screenMinutes ~/ 15}", style: const TextStyle(color: AppColors.secondaryText)),
+                if (mode == 1) ...[
+                  // Screen Tab
+                  _buildMetric("Screen Time", d.screenMinutes, suffix: " min"),
+                  _buildMetric("Unlocks", d.unlocks),
+                  _buildMetric("Avg Session", d.sessionLength, suffix: " min"),
+                ],
+                if (mode == 2) ...[
+                  // Combined Tab
+                  _buildMetric("Score", d.score),
+                  _buildMetric("Steps", d.steps),
+                  _buildMetric("Screen Time", d.screenMinutes, suffix: " min"),
+                  _buildLabel("Fitness", d.hasFitnessData ? "Recorded" : "Fitness data unavailable"),
+                  _buildLabel("Screen", d.hasScreenData ? "Recorded" : "Screen data unavailable"),
                 ],
               ],
             ),
@@ -194,7 +209,30 @@ class _TooltipContent extends StatelessWidget {
       ),
     );
   }
+
+  Widget _buildMetric(String label, dynamic value, {String suffix = ""}) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 2),
+      child: Text(
+        "$label: ${value ?? 'Not recorded'}$suffix",
+        style: TextStyle(
+          color: value != null ? AppColors.primaryText : AppColors.mutedText,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildLabel(String label, String status) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 2),
+      child: Text(
+        "$label: $status",
+        style: const TextStyle(color: AppColors.mutedText, fontSize: 11),
+      ),
+    );
+  }
 }
+
 
 
 class _AnimatedTooltip extends StatefulWidget {

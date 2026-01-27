@@ -77,15 +77,69 @@ class _DashboardPageState extends State<DashboardPage> {
   }
 
   Future<void> _loadData() async {
-    // Simulate permission check
+    // REAL WORLD BEHAVIOR: Check permissions first
+    // Since we are on Web, we simulate "Not Granted" first to show Case 1
+    // In a real environment, you'd call UsageAccessPermission.isGranted()
     setState(() {
-      hasPermission = true; // Mocking true for web compatibility in this turn
-      days = generateFakeYearData();
+      hasPermission = false; // CASE 1: INDISTINGUISHABLE FROM OS PERMISSION SCREEN
+      days = [];
     });
   }
 
   @override
   Widget build(BuildContext context) {
+    if (!hasPermission) {
+      return Scaffold(
+        backgroundColor: AppColors.appBackground,
+        body: Center(
+          child: Container(
+            constraints: const BoxConstraints(maxWidth: 400),
+            padding: const EdgeInsets.all(32),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const Icon(Icons.lock_outline, size: 64, color: AppColors.primaryText),
+                const SizedBox(height: 24),
+                const Text(
+                  "Permission Required",
+                  style: TextStyle(
+                    fontSize: 24,
+                    fontWeight: FontWeight.bold,
+                    color: AppColors.primaryText,
+                  ),
+                ),
+                const SizedBox(height: 16),
+                const Text(
+                  "Track Grid requires Fitness and Screen Usage access to display your activity. This data is processed locally on your device.",
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: AppColors.secondaryText, fontSize: 16),
+                ),
+                const SizedBox(height: 32),
+                SizedBox(
+                  width: double.infinity,
+                  height: 50,
+                  child: ElevatedButton(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.white,
+                      foregroundColor: Colors.black,
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    ),
+                    onPressed: () {
+                      setState(() {
+                        hasPermission = true;
+                        days = generateFakeYearData(); // CASE 2: EMPTY GRID
+                      });
+                    },
+                    child: const Text("Grant Access", style: TextStyle(fontWeight: FontWeight.bold)),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
     if (days == null) {
       return const Scaffold(
         body: Center(child: CircularProgressIndicator()),
@@ -112,54 +166,12 @@ class _DashboardPageState extends State<DashboardPage> {
               const SizedBox(height: 16),
 
               /// SUMMARY
-              if (today != null)
+              if (today != null && today.hasAnyData)
                 SummaryCard(today: today)
               else
-                _buildEmptyState("No data available for today."),
+                _buildEmptyState("No data recorded for today"),
 
               const SizedBox(height: 16),
-
-              /// 🔐 USAGE ACCESS PERMISSION CTA
-              if (!hasPermission)
-                Card(
-                  color: AppColors.primaryCard,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(16),
-                    side: const BorderSide(color: AppColors.divider),
-                  ),
-                  child: Padding(
-                    padding: const EdgeInsets.all(20),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text(
-                          "Screen Time Access",
-                          style: TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.w600,
-                            color: AppColors.primaryText,
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        const Text(
-                          "Enable Usage Access to track app usage accurately.",
-                          style: TextStyle(color: AppColors.secondaryText),
-                        ),
-                        const SizedBox(height: 12),
-                        TextButton(
-                          onPressed: () async {
-                            await UsageAccessPermission.openSettings();
-                            _loadData();
-                          },
-                          child: const Text(
-                            "Enable Usage Access",
-                            style: TextStyle(color: AppColors.buttonText),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
 
               const SizedBox(height: 20),
 

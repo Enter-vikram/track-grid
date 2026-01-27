@@ -11,7 +11,9 @@ class SummaryCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     // Logic for streak: balance fitness (score > 50) and screen (< 300)
-    final isBalanced = today.score > 50 && today.screenMinutes < 300;
+    final score = today.score ?? 0;
+    final screenMinutes = today.screenMinutes ?? 0;
+    final isBalanced = score > 50 && screenMinutes < 300;
 
     return Card(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
@@ -59,17 +61,17 @@ class SummaryCard extends StatelessWidget {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceEvenly,
               children: [
-                ActivityRing(label: "Steps", value: today.steps, max: 15000, color: const Color(0xFFFF9500)),
-                ActivityRing(label: "Active", value: today.activeMinutes, max: 180, color: Colors.green),
-                ActivityRing(label: "Screen", value: today.screenMinutes, max: 480, color: Colors.white),
+                ActivityRing(label: "Steps", value: today.steps ?? 0, max: 15000, color: const Color(0xFFFF9500)),
+                ActivityRing(label: "Active", value: today.activeMinutes ?? 0, max: 180, color: Colors.green),
+                ActivityRing(label: "Screen", value: today.screenMinutes ?? 0, max: 480, color: Colors.white),
               ],
             ),
             const SizedBox(height: 24),
             Row(
               children: [
-                StatBox("👟 Steps", today.steps.toString()),
-                StatBox("🔥 Active", today.activeMinutes.toString()),
-                StatBox("📱 Screen", "${today.screenMinutes}m"),
+                StatBox("👟 Steps", (today.steps ?? 0).toString()),
+                StatBox("🔥 Active", (today.activeMinutes ?? 0).toString()),
+                StatBox("📱 Screen", "${today.screenMinutes ?? 0}m"),
               ],
             )
           ],
