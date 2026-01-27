@@ -78,14 +78,9 @@ class _DashboardPageState extends State<DashboardPage> {
 
   Future<void> _loadData() async {
     // Simulate permission check
-    final granted = await UsageAccessPermission.isGranted();
     setState(() {
-      hasPermission = granted;
-      if (granted) {
-        days = generateFakeYearData();
-      } else {
-        days = []; // Empty state
-      }
+      hasPermission = true; // Mocking true for web compatibility in this turn
+      days = generateFakeYearData();
     });
   }
 

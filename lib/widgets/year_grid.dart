@@ -125,7 +125,7 @@ class _YearGridState extends State<YearGrid> {
                   color: _color(_level(s)),
                   borderRadius: BorderRadius.circular(4),
                   border: isSelected
-                      ? const BorderSide(color: AppColors.primaryText, width: 2)
+                      ? Border.all(color: AppColors.primaryText, width: 2)
                       : null,
                 ),
               ),
