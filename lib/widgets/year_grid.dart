@@ -82,25 +82,9 @@ class _YearGridState extends State<YearGrid> {
 
   @override
   Widget build(BuildContext context) {
-    // If permission granted but no data (Case 2) or actually empty (Case 3 partial)
-    if (widget.days.isEmpty || !widget.days.any((d) => d.hasAnyData)) {
-      return Container(
-        height: 110,
-        decoration: BoxDecoration(
-          color: AppColors.secondarySurface,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: AppColors.divider),
-        ),
-        child: const Center(
-          child: Text(
-            "No data recorded for this period",
-            style: TextStyle(color: AppColors.mutedText, fontSize: 13),
-            textAlign: TextAlign.center,
-          ),
-        ),
-      );
-    }
-
+    // Show grid even if data is empty, just showing inactive state
+    final hasData = widget.days.isNotEmpty && widget.days.any((d) => d.hasAnyData);
+    
     return GestureDetector(
       behavior: HitTestBehavior.translucent,
       onTap: _hideTooltip,
@@ -113,19 +97,21 @@ class _YearGridState extends State<YearGrid> {
             mainAxisSpacing: 4,
             crossAxisSpacing: 4,
           ),
-          itemCount: widget.days.length,
+          itemCount: widget.days.isEmpty ? 365 : widget.days.length,
           itemBuilder: (_, i) {
-            final d = widget.days[i];
-            final s = _score(d);
+            final d = widget.days.isNotEmpty ? widget.days[i] : null;
+            final s = d != null ? _score(d) : 0;
             final isSelected = _selectedIdx == i;
 
             return GestureDetector(
               onTapDown: (details) {
-                _showTooltip(context, details.globalPosition, d, i);
+                if (d != null) {
+                  _showTooltip(context, details.globalPosition, d, i);
+                }
               },
               child: Container(
                 decoration: BoxDecoration(
-                  color: _color(_level(s), d.hasAnyData),
+                  color: _color(_level(s), d?.hasAnyData ?? false),
                   borderRadius: BorderRadius.circular(4),
                   border: isSelected
                       ? Border.all(color: AppColors.primaryText, width: 2)
