@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../core/app_colors.dart';
 
 class AppRow extends StatelessWidget {
   final String name;
@@ -9,12 +10,24 @@ class AppRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 6),
+      padding: const EdgeInsets.symmetric(vertical: 8),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(name),
-          Text(time, style: const TextStyle(color: Colors.grey)),
+          Text(
+            name,
+            style: const TextStyle(
+              color: AppColors.primaryText,
+              fontSize: 13,
+            ),
+          ),
+          Text(
+            time,
+            style: const TextStyle(
+              color: AppColors.mutedText,
+              fontSize: 13,
+            ),
+          ),
         ],
       ),
     );

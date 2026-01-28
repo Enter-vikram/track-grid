@@ -1,0 +1,434 @@
+Alright. This is it.
+**Complete, final, hand-to-AI prompt**, explicitly stating that the **attached images are the visual reference**. No gaps. No explanations. No room for improvisation.
+
+You can paste this as-is and attach the images.
+
+---
+
+# **Track Grid – Final Design + Architecture Prompt**
+
+Use the **attached reference images** as the **authoritative visual and layout reference** for this app.
+Match structure, hierarchy, spacing, and component placement exactly unless explicitly stated otherwise.
+
+---
+
+## PRODUCT DEFINITION
+
+**Track Grid** is a **fitness activity and screen usage tracking app** and a **calm lifestyle balance dashboard** that helps users reflect on their **screen usage, light physical activity, and daily habits**.
+
+---
+
+## DESIGN PHILOSOPHY (LOCKED)
+
+* Reflection, not motivation
+* Awareness, not control
+* Calm, neutral, low-stimulation UI
+* Apple-style clarity and hierarchy
+* No gamification pressure
+* No shaming
+
+---
+
+## GLOBAL RULES
+
+* Render data **only when available**
+* Never fabricate values
+* Never show zero unless explicitly recorded
+* Missing data → empty state
+* Errors resolve silently into empty states
+* Tone: neutral, observational, non-judgmental
+
+---
+
+## CORE ARCHITECTURE
+
+### Client
+
+* Platform: Android / iOS
+* UI: Declarative (Flutter / SwiftUI / Jetpack Compose)
+* State: Unidirectional data flow
+* Local Storage: SQLite / Room / CoreData
+* Secure Storage: Tokens, secrets
+* Permission handlers:
+
+  * Fitness
+  * Screen Usage
+  * Spotify
+
+---
+
+### Data Sources
+
+#### Fitness
+
+* Google Fit / Health Connect / Apple Health
+* Daily aggregates only
+* Read-only
+
+#### Screen Usage
+
+* OS Screen Usage APIs
+* Daily aggregates
+* App-level usage breakdown
+
+#### Spotify
+
+* OAuth authentication
+* WebSocket-based real-time playback state
+* No polling
+
+---
+
+### Backend (Optional)
+
+* Authentication
+* Optional cloud backup
+* No server-side data mutation
+* Backend never modifies metrics
+
+---
+
+## DATA RULES
+
+### Data Freshness
+
+* Data is “today” only if timestamped within the current local day
+
+### Day Boundary
+
+* Local timezone
+* Day changes at local midnight
+* No retroactive rebucketing
+
+### Permission Revocation
+
+* Stop syncing immediately
+* Retain historical data
+* Empty states for new days
+
+### Offline Mode
+
+* Read from local database
+* No blocking loaders
+* Cached data remains visible
+
+---
+
+## SCORE RULES
+
+* Derived metric
+* Computed client-side
+* Not user-editable
+* Hidden if source data incomplete
+
+---
+
+## HOME / TODAY SCREEN
+
+(Layout and hierarchy must match reference images)
+
+### Top Summary Card
+
+* Centered Score
+* Steps
+* Active Minutes
+* Screen Time
+
+Render only if data exists.
+
+---
+
+### Fitness Mini Cards
+
+* Steps
+* Active Minutes
+* Distance
+* Pace
+
+Render only if fitness data exists.
+
+---
+
+### Screen Usage Access Card
+
+Shown only if permission missing:
+
+* Title
+* Description
+* Button: Enable Usage Access
+
+---
+
+### Spotify Card
+
+Position: Below Screen Usage Access card
+
+States:
+
+* Not Connected → Connect Spotify
+* Connected, Not Playing → “Nothing playing”
+* Connected, Playing:
+
+  * Track Name
+  * Artist Name
+  * Play / Pause control
+
+Integration:
+
+* WebSocket-based playback state
+* No additional controls
+
+---
+
+## TABS
+
+* Fitness
+* Screen
+* Combined
+
+Active tab styling must match reference images.
+
+---
+
+## FITNESS TAB
+
+Metrics:
+
+* Score
+* Steps
+* Distance
+* Active Minutes
+* Average Pace
+* Streak
+
+Empty State:
+
+```
+No fitness activity recorded today
+```
+
+---
+
+## SCREEN TAB
+
+Metrics:
+
+* Total Screen Time
+* Unlock Count
+* Average Session Length
+* Pickups per Hour
+* Top App
+* Peak Usage Window
+
+Empty State:
+
+* Screen Usage Access card only
+
+---
+
+## COMBINED TAB
+
+Metrics:
+
+* Score
+* Steps
+* Active Minutes
+* Screen Time
+* Unlocks
+* Streak
+
+Empty State:
+
+```
+Not enough data to generate today’s overview
+```
+
+---
+
+## YEAR OVERVIEW GRID
+
+(Must visually match reference images)
+
+* Fixed grid
+* One cell per calendar day
+* Appears below tabs
+
+### No Data
+
+* Muted cells
+* No interaction
+* No tooltips
+
+### Data Available
+
+* Green intensity reflects daily Score
+* Tap cell → floating detail card
+
+---
+
+## GRID CELL DETAIL CARD
+
+### Fitness Tab
+
+* Date
+* Score
+* Steps
+* Distance
+* Active Minutes
+* Pace
+* Streak
+
+### Screen Tab
+
+* Date
+* Screen Time
+* Unlocks
+* Avg Session Length
+* Pickups/hr
+* Top App
+* Peak Usage Window
+
+### Combined Tab
+
+* Date
+* Score
+* Steps
+* Active Minutes
+* Screen Time
+* Unlocks
+* Streak
+
+---
+
+## APP USAGE SECTION
+
+(Position and styling must match reference images)
+
+### Data Available
+
+* List apps by usage time (descending)
+
+### No Data
+
+```
+App Usage
+No app usage data available
+```
+
+---
+
+## STORAGE MODEL
+
+Daily Record:
+
+* Date (primary key)
+* Fitness metrics (nullable)
+* Screen metrics (nullable)
+* Derived score
+* Timestamps
+
+---
+
+## SECURITY
+
+* No API keys in client code
+* Secrets via secure storage
+* Spotify tokens encrypted
+* No behavioral analytics profiling
+
+---
+
+## ACCESSIBILITY
+
+* Metrics readable without color
+* Grid cells ≥ 44px tap targets
+* No information conveyed by color alone
+
+---
+
+## STRICT COLOR PALETTE (LOCKED)
+
+### Background / Surfaces
+
+* #0B0D12
+* #14161C
+* #1B1E25
+* #1F222A
+* #262A33
+
+### Text
+
+* #F2F4F8
+* #A0A4AE
+* #7B808A
+
+### Grid (Year Overview ONLY)
+
+* #4ADE80
+* #3BCB6B
+* #2FA45A
+* #1E232B
+
+### Accents (Very Limited)
+
+* #1DB954 (Spotify icon only)
+* #2C313C (active tab background only)
+* #8F9BFF (button text only)
+
+Rules:
+
+* No red
+* No orange
+* No yellow
+* Green only in grid
+* Accents max once per section
+* No new colors, gradients, or shadows
+
+---
+
+## TYPOGRAPHY
+
+* System UI font
+* Titles: 18–19px, weight 600
+* Section headers: 15px, weight 500
+* Numbers: 16–17px, weight 600
+* Body: 13px
+* Labels: 11px
+* Meta text: 12px
+
+---
+
+## SPACING
+
+* Base unit: 4px
+* Card padding: 18px
+* Card spacing: 14px
+* Grid gap: 4px
+* Button padding: 10px × 14px
+* List row padding: 8px vertical
+
+---
+
+## NON-GOALS (DO NOT IMPLEMENT)
+
+* No notifications
+* No goals or targets
+* No reminders
+* No streak recovery
+* No reports
+* No insights or AI summaries
+* No social features
+* No rewards or achievements
+
+---
+
+## PLATFORM CONSTRAINTS
+
+* Use only OS-available APIs
+* Respect permission and privacy models
+* No always-on background execution
+* No mandatory network dependency
+
+---
+
+**End of prompt.**

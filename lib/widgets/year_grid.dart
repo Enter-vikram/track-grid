@@ -199,11 +199,22 @@ class _TooltipContent extends StatelessWidget {
   Widget _buildMetric(String label, dynamic value, {String suffix = ""}) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 2),
-      child: Text(
-        "$label: ${value ?? 'Not recorded'}$suffix",
-        style: TextStyle(
-          color: value != null ? AppColors.primaryText : AppColors.mutedText,
-        ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text(
+            label,
+            style: const TextStyle(color: AppColors.mutedText, fontSize: 12),
+          ),
+          Text(
+            "${value ?? 'Not recorded'}$suffix",
+            style: const TextStyle(
+              color: AppColors.primaryText,
+              fontSize: 12,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+        ],
       ),
     );
   }

@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import '../models/day_summary.dart';
-import 'activity_ring.dart';
-import 'stat_box.dart';
+import '../core/app_colors.dart';
 
 class SummaryCard extends StatelessWidget {
   final DaySummary today;
@@ -10,72 +9,92 @@ class SummaryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Logic for streak: balance fitness (score > 50) and screen (< 300)
     final score = today.score ?? 0;
-    final screenMinutes = today.screenMinutes ?? 0;
-    final isBalanced = score > 50 && screenMinutes < 300;
 
-    return Card(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text(
-                      "Daily Balance Streak",
-                      style: TextStyle(color: Colors.grey, fontSize: 14),
-                    ),
-                    Text(
-                      "🔥 7 days",
-                      style: TextStyle(
-                        fontSize: 24,
-                        fontWeight: FontWeight.bold,
-                        color: isBalanced ? const Color(0xFFFF9500) : Colors.grey,
-                      ),
-                    ),
-                  ],
-                ),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                  decoration: BoxDecoration(
-                    color: isBalanced ? Colors.green.withOpacity(0.1) : Colors.grey.withOpacity(0.1),
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: Text(
-                    isBalanced ? "Balanced" : "Unbalanced",
-                    style: TextStyle(
-                      color: isBalanced ? Colors.green : Colors.grey,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-              ],
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(24),
+      decoration: BoxDecoration(
+        color: AppColors.primaryCard,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: AppColors.divider),
+      ),
+      child: Column(
+        children: [
+          Text(
+            "$score",
+            style: const TextStyle(
+              fontSize: 48,
+              fontWeight: FontWeight.bold,
+              color: AppColors.gridHigh,
             ),
-            const SizedBox(height: 24),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-              children: [
-                ActivityRing(label: "Steps", value: today.steps ?? 0, max: 15000, color: const Color(0xFFFF9500)),
-                ActivityRing(label: "Active", value: today.activeMinutes ?? 0, max: 180, color: Colors.green),
-                ActivityRing(label: "Screen", value: today.screenMinutes ?? 0, max: 480, color: Colors.white),
-              ],
-            ),
-            const SizedBox(height: 24),
-            Row(
-              children: [
-                StatBox("👟 Steps", (today.steps ?? 0).toString()),
-                StatBox("🔥 Active", (today.activeMinutes ?? 0).toString()),
-                StatBox("📱 Screen", "${today.screenMinutes ?? 0}m"),
-              ],
-            )
-          ],
+          ),
+          const SizedBox(height: 32),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceAround,
+            children: [
+              _buildSimpleStat("Steps", "${today.steps ?? 0}"),
+              _buildSimpleStat("Active", "${today.activeMinutes ?? 0}"),
+              _buildSimpleStat("Screen", "${today.screenMinutes ?? 0}"),
+            ],
+          ),
+          const SizedBox(height: 32),
+          Row(
+            children: [
+              Expanded(child: _buildMiniCard("👟 Steps", "${today.steps ?? 0}")),
+              const SizedBox(width: 12),
+              Expanded(child: _buildMiniCard("🔥 Active", "${today.activeMinutes ?? 0}")),
+              const SizedBox(width: 12),
+              Expanded(child: _buildMiniCard("📱 Screen", "${today.screenMinutes ?? 0}m")),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSimpleStat(String label, String value) {
+    return Column(
+      children: [
+        Text(
+          label,
+          style: const TextStyle(color: AppColors.mutedText, fontSize: 11),
         ),
+        Text(
+          value,
+          style: const TextStyle(
+            color: AppColors.primaryText,
+            fontSize: 16,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildMiniCard(String label, String value) {
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 8),
+      decoration: BoxDecoration(
+        color: AppColors.secondarySurface,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Column(
+        children: [
+          Text(
+            label,
+            style: const TextStyle(color: AppColors.primaryText, fontSize: 11),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            value,
+            style: const TextStyle(
+              color: AppColors.primaryText,
+              fontSize: 15,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ],
       ),
     );
   }

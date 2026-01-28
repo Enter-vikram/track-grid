@@ -77,69 +77,14 @@ class _DashboardPageState extends State<DashboardPage> {
   }
 
   Future<void> _loadData() async {
-    // REAL WORLD BEHAVIOR: Check permissions first
-    // Since we are on Web, we simulate "Not Granted" first to show Case 1
-    // In a real environment, you'd call UsageAccessPermission.isGranted()
     setState(() {
-      hasPermission = false; // CASE 1: INDISTINGUISHABLE FROM OS PERMISSION SCREEN
-      days = [];
+      hasPermission = false;
+      days = generateFakeYearData();
     });
   }
 
   @override
   Widget build(BuildContext context) {
-    if (!hasPermission) {
-      return Scaffold(
-        backgroundColor: AppColors.appBackground,
-        body: Center(
-          child: Container(
-            constraints: const BoxConstraints(maxWidth: 400),
-            padding: const EdgeInsets.all(32),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                const Icon(Icons.lock_outline, size: 64, color: AppColors.primaryText),
-                const SizedBox(height: 24),
-                const Text(
-                  "Permission Required",
-                  style: TextStyle(
-                    fontSize: 24,
-                    fontWeight: FontWeight.bold,
-                    color: AppColors.primaryText,
-                  ),
-                ),
-                const SizedBox(height: 16),
-                const Text(
-                  "Track Grid requires Fitness and Screen Usage access to display your activity. This data is processed locally on your device.",
-                  textAlign: TextAlign.center,
-                  style: TextStyle(color: AppColors.secondaryText, fontSize: 16),
-                ),
-                const SizedBox(height: 32),
-                SizedBox(
-                  width: double.infinity,
-                  height: 50,
-                  child: ElevatedButton(
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.white,
-                      foregroundColor: Colors.black,
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                    ),
-                    onPressed: () {
-                      setState(() {
-                        hasPermission = true;
-                        days = generateFakeYearData(); // CASE 2: EMPTY GRID
-                      });
-                    },
-                    child: const Text("Grant Access", style: TextStyle(fontWeight: FontWeight.bold)),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      );
-    }
-
     if (days == null) {
       return const Scaffold(
         body: Center(child: CircularProgressIndicator()),
@@ -151,7 +96,7 @@ class _DashboardPageState extends State<DashboardPage> {
     return Scaffold(
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(18),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -163,74 +108,121 @@ class _DashboardPageState extends State<DashboardPage> {
                   color: AppColors.primaryText,
                 ),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 14),
 
               /// SUMMARY
-              if (today != null && today.hasAnyData)
-                SummaryCard(today: today)
-              else
-                _buildEmptyState("No data recorded for today"),
+              if (today != null) SummaryCard(today: today),
 
-              const SizedBox(height: 16),
+              const SizedBox(height: 14),
 
-              const SizedBox(height: 20),
+              /// SCREEN TIME ACCESS (Only if permission missing)
+              if (!hasPermission)
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(24),
+                  decoration: BoxDecoration(
+                    color: AppColors.primaryCard,
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(color: AppColors.divider),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        "Screen Time Access",
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                          color: AppColors.primaryText,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      const Text(
+                        "Enable Usage Access to track app usage accurately.",
+                        style: TextStyle(color: AppColors.secondaryText, fontSize: 13),
+                      ),
+                      const SizedBox(height: 20),
+                      TextButton(
+                        onPressed: () => setState(() => hasPermission = true),
+                        style: TextButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                        ),
+                        child: const Text(
+                          "Enable Usage Access",
+                          style: TextStyle(color: AppColors.buttonText, fontWeight: FontWeight.w500),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
 
-              /// SPOTIFY INTEGRATION
+              const SizedBox(height: 14),
+
+              /// SPOTIFY
               StreamBuilder<SpotifyState>(
                 stream: SpotifySyncService.stream,
                 builder: (context, snapshot) {
                   final state = snapshot.data;
-                  return Card(
-                    color: AppColors.primaryCard,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
-                      side: const BorderSide(color: AppColors.divider),
+                  return Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(24),
+                    decoration: BoxDecoration(
+                      color: AppColors.primaryCard,
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(color: AppColors.divider),
                     ),
-                    child: Padding(
-                      padding: const EdgeInsets.all(20),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Text(
-                            "Spotify",
-                            style: TextStyle(
-                              fontSize: 18,
-                              fontWeight: FontWeight.w600,
-                              color: AppColors.primaryText,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          "Spotify",
+                          style: TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.primaryText,
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        Row(
+                          children: [
+                            const Icon(
+                              Icons.music_note,
+                              color: AppColors.spotifyIcon,
+                              size: 20,
                             ),
-                          ),
-                          const SizedBox(height: 12),
-                          Row(
-                            children: [
-                              Icon(
-                                Icons.music_note,
-                                color: state != null
-                                    ? AppColors.spotifyIcon
-                                    : AppColors.mutedText,
-                              ),
-                              const SizedBox(width: 8),
-                              Expanded(
-                                child: Text(
-                                  state != null
-                                      ? "🎵 Playing: ${state.title} by ${state.artist}"
-                                      : "🎵 Waiting for sync...",
-                                  style: TextStyle(
-                                    color: state != null
-                                        ? AppColors.primaryText
-                                        : AppColors.mutedText,
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    state != null ? "Currently Playing" : "Nothing playing",
+                                    style: const TextStyle(
+                                      color: AppColors.primaryText,
+                                      fontSize: 13,
+                                    ),
                                   ),
-                                ),
+                                  Text(
+                                    state != null
+                                        ? "${state.title} by ${state.artist}"
+                                        : "(Spotify integration later)",
+                                    style: const TextStyle(
+                                      color: AppColors.mutedText,
+                                      fontSize: 13,
+                                    ),
+                                  ),
+                                ],
                               ),
-                            ],
-                          ),
-                        ],
-                      ),
+                            ),
+                          ],
+                        ),
+                      ],
                     ),
                   );
                 },
               ),
 
-              const SizedBox(height: 20),
+              const SizedBox(height: 28),
 
               /// GRID HEADER
               Row(
@@ -248,8 +240,10 @@ class _DashboardPageState extends State<DashboardPage> {
                     decoration: BoxDecoration(
                       color: AppColors.secondarySurface,
                       borderRadius: BorderRadius.circular(8),
+                      border: Border.all(color: AppColors.divider),
                     ),
                     child: Row(
+                      mainAxisSize: MainAxisSize.min,
                       children: [
                         _buildTab("Fitness", mode == 0, () => setState(() => mode = 0)),
                         _buildTab("Screen", mode == 1, () => setState(() => mode = 1)),
@@ -265,63 +259,40 @@ class _DashboardPageState extends State<DashboardPage> {
               /// YEAR GRID
               YearGrid(days: days!, mode: mode),
 
-              const SizedBox(height: 20),
+              const SizedBox(height: 28),
 
-              /// APP USAGE (REPORTS & LIMITS)
-              Card(
-                color: AppColors.primaryCard,
-                shape: RoundedRectangleBorder(
+              /// APP USAGE
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(24),
+                decoration: BoxDecoration(
+                  color: AppColors.primaryCard,
                   borderRadius: BorderRadius.circular(20),
-                  side: const BorderSide(color: AppColors.divider),
+                  border: Border.all(color: AppColors.divider),
                 ),
-                child: Padding(
-                  padding: const EdgeInsets.all(24),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          const Text(
-                            "App Usage Reports",
-                            style: TextStyle(
-                              fontSize: 18,
-                              fontWeight: FontWeight.bold,
-                              color: AppColors.primaryText,
-                            ),
-                          ),
-                          TextButton(
-                            onPressed: () {},
-                            child: const Text(
-                              "Set Limits",
-                              style: TextStyle(color: AppColors.buttonText),
-                            ),
-                          ),
-                        ],
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      "App Usage",
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                        color: AppColors.primaryText,
                       ),
-                      const SizedBox(height: 12),
-                      if (hasPermission) ...[
-                        const AppRow("Instagram", "1h 32m"),
-                        const AppRow("YouTube", "1h 10m"),
-                        const AppRow("Chrome", "48m"),
-                        const AppRow("WhatsApp", "32m"),
-                      ] else
-                        const Padding(
-                          padding: EdgeInsets.symmetric(vertical: 20),
-                          child: Center(
-                            child: Text(
-                              "No usage data. Enable permissions above.",
-                              style: TextStyle(color: AppColors.mutedText),
-                            ),
-                          ),
-                        ),
-                      const Divider(height: 32, color: AppColors.divider),
+                    ),
+                    const SizedBox(height: 16),
+                    if (hasPermission) ...[
+                      const AppRow("Instagram", "1h 32m"),
+                      const AppRow("YouTube", "1h 10m"),
+                      const AppRow("Chrome", "48m"),
+                      const AppRow("WhatsApp", "32m"),
+                    ] else
                       const Text(
-                        "Downtime: Scheduled (10 PM - 7 AM)",
+                        "No app usage data available",
                         style: TextStyle(color: AppColors.mutedText, fontSize: 13),
                       ),
-                    ],
-                  ),
+                  ],
                 ),
               ),
             ],
@@ -351,6 +322,7 @@ class _DashboardPageState extends State<DashboardPage> {
       ),
     );
   }
+}
 
   Widget _buildEmptyState(String message) {
     return Container(
