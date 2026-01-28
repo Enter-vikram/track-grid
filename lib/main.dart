@@ -111,7 +111,7 @@ class _DashboardPageState extends State<DashboardPage> {
               const SizedBox(height: 14),
 
               /// SUMMARY
-              if (today != null) SummaryCard(today: today),
+              if (today != null && today.hasAnyData) SummaryCard(today: today),
 
               const SizedBox(height: 14),
 
@@ -162,7 +162,6 @@ class _DashboardPageState extends State<DashboardPage> {
               StreamBuilder<SpotifyState>(
                 stream: SpotifySyncService.stream,
                 builder: (context, snapshot) {
-                  final state = snapshot.data;
                   return Container(
                     width: double.infinity,
                     padding: const EdgeInsets.all(24),
@@ -187,31 +186,15 @@ class _DashboardPageState extends State<DashboardPage> {
                           children: [
                             const Icon(
                               Icons.music_note,
-                              color: AppColors.spotifyIcon,
+                              color: AppColors.mutedText,
                               size: 20,
                             ),
                             const SizedBox(width: 8),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    state != null ? "Currently Playing" : "Nothing playing",
-                                    style: const TextStyle(
-                                      color: AppColors.primaryText,
-                                      fontSize: 13,
-                                    ),
-                                  ),
-                                  Text(
-                                    state != null
-                                        ? "${state.title} by ${state.artist}"
-                                        : "(Spotify integration later)",
-                                    style: const TextStyle(
-                                      color: AppColors.mutedText,
-                                      fontSize: 13,
-                                    ),
-                                  ),
-                                ],
+                            const Text(
+                              "No playback data available",
+                              style: TextStyle(
+                                color: AppColors.mutedText,
+                                fontSize: 13,
                               ),
                             ),
                           ],
@@ -282,16 +265,10 @@ class _DashboardPageState extends State<DashboardPage> {
                       ),
                     ),
                     const SizedBox(height: 16),
-                    if (hasPermission) ...[
-                      const AppRow("Instagram", "1h 32m"),
-                      const AppRow("YouTube", "1h 10m"),
-                      const AppRow("Chrome", "48m"),
-                      const AppRow("WhatsApp", "32m"),
-                    ] else
-                      const Text(
-                        "No app usage data available",
-                        style: TextStyle(color: AppColors.mutedText, fontSize: 13),
-                      ),
+                    const Text(
+                      "No app usage data available",
+                      style: TextStyle(color: AppColors.mutedText, fontSize: 13),
+                    ),
                   ],
                 ),
               ),

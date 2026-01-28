@@ -82,46 +82,59 @@ class _YearGridState extends State<YearGrid> {
 
   @override
   Widget build(BuildContext context) {
-    // Show grid even if data is empty, just showing inactive state
+    // Compliance: Strictly inactive cells and optional text if no data exists.
     final hasData = widget.days.isNotEmpty && widget.days.any((d) => d.hasAnyData);
     
-    return GestureDetector(
-      behavior: HitTestBehavior.translucent,
-      onTap: _hideTooltip,
-      child: SizedBox(
-        height: 110,
-        child: GridView.builder(
-          scrollDirection: Axis.horizontal,
-          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: 7,
-            mainAxisSpacing: 4,
-            crossAxisSpacing: 4,
-          ),
-          itemCount: widget.days.isEmpty ? 365 : widget.days.length,
-          itemBuilder: (_, i) {
-            final d = widget.days.isNotEmpty ? widget.days[i] : null;
-            final s = d != null ? _score(d) : 0;
-            final isSelected = _selectedIdx == i;
-
-            return GestureDetector(
-              onTapDown: (details) {
-                if (d != null) {
-                  _showTooltip(context, details.globalPosition, d, i);
-                }
-              },
-              child: Container(
-                decoration: BoxDecoration(
-                  color: _color(_level(s), d?.hasAnyData ?? false),
-                  borderRadius: BorderRadius.circular(4),
-                  border: isSelected
-                      ? Border.all(color: AppColors.primaryText, width: 2)
-                      : null,
-                ),
+    return Column(
+      children: [
+        GestureDetector(
+          behavior: HitTestBehavior.translucent,
+          onTap: _hideTooltip,
+          child: SizedBox(
+            height: 110,
+            child: GridView.builder(
+              scrollDirection: Axis.horizontal,
+              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 7,
+                mainAxisSpacing: 4,
+                crossAxisSpacing: 4,
               ),
-            );
-          },
+              itemCount: 365,
+              itemBuilder: (_, i) {
+                final d = (widget.days.isNotEmpty && i < widget.days.length) ? widget.days[i] : null;
+                final s = d != null ? _score(d) : 0;
+                final isSelected = _selectedIdx == i;
+                final cellHasData = d?.hasAnyData ?? false;
+
+                return GestureDetector(
+                  onTapDown: (details) {
+                    if (cellHasData) {
+                      _showTooltip(context, details.globalPosition, d!, i);
+                    }
+                  },
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: _color(_level(s), cellHasData),
+                      borderRadius: BorderRadius.circular(4),
+                      border: isSelected && cellHasData
+                          ? Border.all(color: AppColors.primaryText, width: 2)
+                          : null,
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
         ),
-      ),
+        if (!hasData)
+          const Padding(
+            padding: EdgeInsets.only(top: 8),
+            child: Text(
+              "No data recorded for this period",
+              style: TextStyle(color: AppColors.mutedText, fontSize: 12),
+            ),
+          ),
+      ],
     );
   }
 }
