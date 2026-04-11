@@ -1,56 +1,41 @@
-import 'package:flutter/services.dart';
-
 import '../models/day_summary.dart';
 import '../core/activity_score.dart';
 
 class ScreenTimeService {
-  static const MethodChannel _channel =
-      MethodChannel('track_grid/usage');
-
-  /// Injects REAL screen time for today into existing fitness days
   static Future<List<DaySummary>> loadScreenTimeDays(
     List<DaySummary> fitnessDays,
   ) async {
-    Map<String, dynamic> usage;
+    // Screen time tracking temporarily disabled
+    final today = DateTime.now();
+    final todayKey = DateTime(today.year, today.month, today.day);
 
-    try {
-      final result =
-          await _channel.invokeMethod<Map>('getScreenTimeData');
-
-      usage = {
-        'totalMinutes': result?['totalMinutes'] ?? 0,
-      };
-    } catch (_) {
-      usage = {'totalMinutes': 0};
+    if (fitnessDays.isEmpty) {
+      return [DaySummary(
+        date: todayKey,
+        screenMinutes: 0,
+        unlocks: 0,
+        sessionLength: 0,
+        score: 0,
+      )];
     }
 
-    final today = DateTime.now();
-    final todayKey = DateTime(
-      today.year,
-      today.month,
-      today.day,
-    );
-
     return fitnessDays.map((day) {
-      final isToday = day.date.year == todayKey.year &&
-          day.date.month == todayKey.month &&
-          day.date.day == todayKey.day;
-
-      final screenMinutes =
-          isToday ? usage['totalMinutes'] as int : 0;
-
       final score = calculateDailyScore(
-        steps: day.steps,
-        activeMinutes: day.activeMinutes,
-        screenMinutes: screenMinutes,
+        steps: day.steps ?? 0,
+        activeMinutes: day.activeMinutes ?? 0,
+        screenMinutes: day.screenMinutes ?? 0,
       );
 
       return DaySummary(
         date: day.date,
         steps: day.steps,
         activeMinutes: day.activeMinutes,
-        screenMinutes: screenMinutes,
+        screenMinutes: day.screenMinutes ?? 0,
+        unlocks: day.unlocks ?? 0,
+        sessionLength: day.sessionLength ?? 0,
         score: score,
+        distance: day.distance,
+        pace: day.pace,
       );
     }).toList();
   }

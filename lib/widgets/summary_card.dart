@@ -10,6 +10,9 @@ class SummaryCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final score = today.score ?? 0;
+    final hasFitnessData = today.hasFitnessData;
+    final hasScreenData = today.hasScreenData;
+    final hasActivityData = today.activeMinutes != null;
 
     return Container(
       width: double.infinity,
@@ -21,31 +24,37 @@ class SummaryCard extends StatelessWidget {
       ),
       child: Column(
         children: [
+          // Large score number
           Text(
             "$score",
             style: const TextStyle(
-              fontSize: 48,
+              fontSize: 64,
               fontWeight: FontWeight.bold,
               color: AppColors.gridHigh,
             ),
           ),
-          const SizedBox(height: 32),
+          const SizedBox(height: 24),
+          
+          // Three column stats
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceAround,
             children: [
-              _buildSimpleStat("Steps", "${today.steps ?? 0}"),
-              _buildSimpleStat("Active", "${today.activeMinutes ?? 0}"),
-              _buildSimpleStat("Screen", "${today.screenMinutes ?? 0}"),
+              _buildStat("Steps", hasFitnessData ? "${today.steps ?? 0}" : "0"),
+              _buildStat("Active", hasActivityData ? "${today.activeMinutes ?? 0}" : "0"),
+              _buildStat("Screen", hasScreenData ? "${today.screenMinutes ?? 0}" : "0"),
             ],
           ),
-          const SizedBox(height: 32),
+          
+          const SizedBox(height: 24),
+          
+          // Mini cards row
           Row(
             children: [
-              Expanded(child: _buildMiniCard("👟 Steps", "${today.steps ?? 0}")),
-              const SizedBox(width: 12),
-              Expanded(child: _buildMiniCard("🔥 Active", "${today.activeMinutes ?? 0}")),
-              const SizedBox(width: 12),
-              Expanded(child: _buildMiniCard("📱 Screen", "${today.screenMinutes ?? 0}m")),
+              Expanded(child: _buildMiniCard("👟 Steps", hasFitnessData ? "${today.steps ?? 0}" : "0")),
+              const SizedBox(width: 8),
+              Expanded(child: _buildMiniCard("🔥 Active", hasActivityData ? "${today.activeMinutes ?? 0}" : "0")),
+              const SizedBox(width: 8),
+              Expanded(child: _buildMiniCard("📱 Screen", hasScreenData ? "${today.screenMinutes ?? 0}m" : "0m")),
             ],
           ),
         ],
@@ -53,18 +62,23 @@ class SummaryCard extends StatelessWidget {
     );
   }
 
-  Widget _buildSimpleStat(String label, String value) {
+  Widget _buildStat(String label, String value) {
     return Column(
       children: [
         Text(
           label,
-          style: const TextStyle(color: AppColors.mutedText, fontSize: 11),
+          style: const TextStyle(
+            color: AppColors.mutedText, 
+            fontSize: 12,
+            fontWeight: FontWeight.w500,
+          ),
         ),
+        const SizedBox(height: 4),
         Text(
           value,
           style: const TextStyle(
             color: AppColors.primaryText,
-            fontSize: 16,
+            fontSize: 20,
             fontWeight: FontWeight.w600,
           ),
         ),
@@ -74,23 +88,28 @@ class SummaryCard extends StatelessWidget {
 
   Widget _buildMiniCard(String label, String value) {
     return Container(
-      padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 8),
+      padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: AppColors.secondarySurface,
         borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppColors.divider.withValues(alpha: 0.3)),
       ),
       child: Column(
         children: [
           Text(
             label,
-            style: const TextStyle(color: AppColors.primaryText, fontSize: 11),
+            style: const TextStyle(
+              color: AppColors.primaryText, 
+              fontSize: 11,
+              fontWeight: FontWeight.w500,
+            ),
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: 6),
           Text(
             value,
             style: const TextStyle(
               color: AppColors.primaryText,
-              fontSize: 15,
+              fontSize: 16,
               fontWeight: FontWeight.w600,
             ),
           ),

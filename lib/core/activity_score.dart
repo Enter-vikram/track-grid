@@ -1,8 +1,13 @@
-int calculateDailyScore({
+int? calculateDailyScore({
   required int steps,
   required int activeMinutes,
   required int screenMinutes,
 }) {
+  // Only calculate score if we have some data
+  if (steps == 0 && activeMinutes == 0 && screenMinutes == 0) {
+    return null;
+  }
+
   int fitnessScore = 0;
 
   // Fitness contribution

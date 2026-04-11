@@ -8,42 +8,39 @@ import io.flutter.plugin.common.MethodChannel
 
 class MainActivity : FlutterActivity() {
 
-    private val USAGE_ACCESS_CHANNEL = "track_grid/usage_access"
+    private val PERMISSIONS_CHANNEL = "track_grid/permissions"
     private val USAGE_CHANNEL = "track_grid/usage"
     private val HEALTH_CHANNEL = "track_grid/health"
+    private val SPOTIFY_CHANNEL = "track_grid/spotify"
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
 
-        /* ------------------------------------------------
-         * Usage Access Permission (Settings Screen)
-         * ------------------------------------------------ */
+        // Permissions Channel
         MethodChannel(
             flutterEngine.dartExecutor.binaryMessenger,
-            USAGE_ACCESS_CHANNEL
+            PERMISSIONS_CHANNEL
         ).setMethodCallHandler { call, result ->
             when (call.method) {
-                "openUsageAccessSettings" -> {
+                "hasUsagePermission" -> {
+                    val hasPermission = UsageStatsService.hasUsagePermission(this)
+                    result.success(hasPermission)
+                }
+                "requestUsagePermission" -> {
                     try {
                         val intent = Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)
                         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                         startActivity(intent)
-                        result.success(null)
+                        result.success(true)
                     } catch (e: Exception) {
-                        result.error(
-                            "USAGE_ACCESS_ERROR",
-                            "Unable to open Usage Access settings",
-                            e.message
-                        )
+                        result.success(false)
                     }
                 }
                 else -> result.notImplemented()
             }
         }
 
-        /* ------------------------------------------------
-         * Screen Time / App Usage (REAL DATA)
-         * ------------------------------------------------ */
+        // Usage Stats Channel
         MethodChannel(
             flutterEngine.dartExecutor.binaryMessenger,
             USAGE_CHANNEL
@@ -51,46 +48,81 @@ class MainActivity : FlutterActivity() {
             when (call.method) {
                 "getScreenTimeData" -> {
                     try {
-                        val now = System.currentTimeMillis()
-
-                        // Start of today (00:00)
-                        val startOfDay =
-                            now - (now % (24 * 60 * 60 * 1000))
-
                         val usageService = UsageStatsService(this)
-                        val (totalMinutes, appUsage) =
-                            usageService.readUsageForDay(startOfDay, now)
-
-                        val response = hashMapOf<String, Any>(
-                            "totalMinutes" to totalMinutes,
-                            "apps" to appUsage
-                        )
-
-                        result.success(response)
+                        val data = usageService.getTodayUsage()
+                        result.success(data)
                     } catch (e: Exception) {
-                        result.error(
-                            "USAGE_ERROR",
-                            "Failed to fetch usage stats",
-                            e.message
-                        )
+                        result.success(mapOf(
+                            "totalMinutes" to 0,
+                            "unlocks" to 0,
+                            "sessionLength" to 0
+                        ))
+                    }
+                }
+                "getAppUsageData" -> {
+                    try {
+                        val usageService = UsageStatsService(this)
+                        val apps = usageService.getAppUsageData()
+                        result.success(apps)
+                    } catch (e: Exception) {
+                        result.success(emptyList<Map<String, Any>>())
                     }
                 }
                 else -> result.notImplemented()
             }
         }
 
-        /* ------------------------------------------------
-         * Health / Fitness (STUB — safe to expand later)
-         * ------------------------------------------------ */
+        // Health Channel
         MethodChannel(
             flutterEngine.dartExecutor.binaryMessenger,
             HEALTH_CHANNEL
         ).setMethodCallHandler { call, result ->
             when (call.method) {
                 "getFitnessData" -> {
-                    // Health Connect / Google Fit will go here
-                    // Returning empty data for now
-                    result.success(emptyMap<String, Any>())
+                    try {
+                        val healthService = HealthService(this)
+                        val data = healthService.getFitnessData()
+                        result.success(data)
+                    } catch (e: Exception) {
+                        result.success(emptyList<Map<String, Any>>())
+                    }
+                }
+                else -> result.notImplemented()
+            }
+        }
+
+        // Spotify Channel
+        MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            SPOTIFY_CHANNEL
+        ).setMethodCallHandler { call, result ->
+            when (call.method) {
+                "connectSpotify" -> {
+                    try {
+                        val spotifyService = SpotifyService(this)
+                        val success = spotifyService.connect()
+                        result.success(success)
+                    } catch (e: Exception) {
+                        result.success(false)
+                    }
+                }
+                "getCurrentPlayback" -> {
+                    try {
+                        val spotifyService = SpotifyService(this)
+                        val playback = spotifyService.getCurrentPlayback()
+                        result.success(playback)
+                    } catch (e: Exception) {
+                        result.success(null)
+                    }
+                }
+                "togglePlayback" -> {
+                    try {
+                        val spotifyService = SpotifyService(this)
+                        spotifyService.togglePlayback()
+                        result.success(true)
+                    } catch (e: Exception) {
+                        result.success(false)
+                    }
                 }
                 else -> result.notImplemented()
             }

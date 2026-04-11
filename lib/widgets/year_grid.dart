@@ -1,137 +1,204 @@
-import 'dart:math';
 import 'package:flutter/material.dart';
 import '../models/day_summary.dart';
 import '../core/app_colors.dart';
 
 class YearGrid extends StatefulWidget {
   final List<DaySummary> days;
-  final int mode;
+  final int mode; // 0 = Fitness, 1 = Screen, 2 = Combined
 
-  const YearGrid({super.key, required this.days, required this.mode});
+  const YearGrid({
+    super.key,
+    required this.days,
+    required this.mode,
+  });
 
   @override
   State<YearGrid> createState() => _YearGridState();
 }
 
 class _YearGridState extends State<YearGrid> {
-  OverlayEntry? _tooltip;
-  int? _selectedIdx;
+  int? _selectedIndex;
+  int? _selectedLegendCell;
 
-  static const double _tooltipWidth = 200;
-  static const double _tooltipHeight = 140;
-  static const double _gap = 12;
-
-  int _score(DaySummary d) {
-    if (widget.mode == 0) return d.score ?? 0;
-    if (widget.mode == 1) return d.score ?? 0;
-    return d.score ?? 0;
-  }
+  int _score(DaySummary d) => d.score ?? 0;
 
   int _level(int v) {
-    if (v == 0) return 0;
+    if (v <= 0) return 0;
     if (v > 70) return 3;
     if (v > 45) return 2;
     if (v > 25) return 1;
     return 0;
   }
 
-  Color _color(int l, bool hasData) => [
-        AppColors.gridInactive,
-        AppColors.gridMuted,
-        AppColors.gridStandard,
-        AppColors.gridHigh,
-      ][hasData ? l : 0];
-
-  void _hideTooltip() {
-    _tooltip?.remove();
-    _tooltip = null;
-    setState(() => _selectedIdx = null);
+  Color _cellColor(DaySummary? d) {
+    if (d == null || !d.hasAnyData) {
+      return AppColors.gridInactive;
+    }
+    return [
+      AppColors.gridInactive,
+      AppColors.gridMuted,
+      AppColors.gridStandard,
+      AppColors.gridHigh,
+    ][_level(_score(d))];
   }
 
-  void _showTooltip(BuildContext context, Offset pos, DaySummary d, int index) {
-    if (!d.hasAnyData) return; // No data = no interaction.
-    _hideTooltip();
-    setState(() => _selectedIdx = index);
-
-    final screen = MediaQuery.of(context).size;
-    double left = pos.dx + _gap;
-    double top = pos.dy + _gap;
-
-    if (left + _tooltipWidth > screen.width) {
-      left = screen.width - _tooltipWidth - _gap;
-    }
-    if (left < _gap) left = _gap;
-
-    if (top + _tooltipHeight > screen.height) {
-      top = pos.dy - _tooltipHeight - _gap;
-    }
-    if (top < _gap) top = _gap;
-
-    _tooltip = OverlayEntry(
-      builder: (_) => Positioned(
-        left: left,
-        top: top,
-        child: _AnimatedTooltip(
-          child: _TooltipContent(d: d, mode: widget.mode),
+  void _showLegendInfo(BuildContext context) {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: AppColors.primaryCard,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+      ),
+      builder: (_) => Padding(
+        padding: const EdgeInsets.all(18),
+        child: DefaultTextStyle(
+          style: const TextStyle(
+            color: AppColors.primaryText,
+            fontSize: 13,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: const [
+              _LegendRow(
+                color: AppColors.gridInactive,
+                label: "No data",
+                desc: "No activity",
+              ),
+              _LegendRow(
+                color: AppColors.gridMuted,
+                label: "Low",
+                desc: "Limited",
+              ),
+              _LegendRow(
+                color: AppColors.gridStandard,
+                label: "Medium",
+                desc: "Moderate",
+              ),
+              _LegendRow(
+                color: AppColors.gridHigh,
+                label: "High",
+                desc: "Strong",
+              ),
+            ],
+          ),
         ),
       ),
     );
-
-    Overlay.of(context).insert(_tooltip!);
   }
 
   @override
   Widget build(BuildContext context) {
-    // Compliance: Strictly inactive cells and optional text if no data exists.
-    final hasData = widget.days.isNotEmpty && widget.days.any((d) => d.hasAnyData);
-    
-    return Column(
-      children: [
-        GestureDetector(
-          behavior: HitTestBehavior.translucent,
-          onTap: _hideTooltip,
-          child: SizedBox(
-            height: 110,
-            child: GridView.builder(
-              scrollDirection: Axis.horizontal,
-              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 7,
-                mainAxisSpacing: 4,
-                crossAxisSpacing: 4,
-              ),
-              itemCount: 365,
-              itemBuilder: (_, i) {
-                final d = (widget.days.isNotEmpty && i < widget.days.length) ? widget.days[i] : null;
-                final s = d != null ? _score(d) : 0;
-                final isSelected = _selectedIdx == i;
-                final cellHasData = d?.hasAnyData ?? false;
+    final hasAnyData = widget.days.any((d) => d.hasAnyData);
+    final selectedDay =
+        _selectedIndex != null && _selectedIndex! < widget.days.length
+            ? widget.days[_selectedIndex!]
+            : null;
 
-                return GestureDetector(
-                  onTapDown: (details) {
-                    if (cellHasData) {
-                      _showTooltip(context, details.globalPosition, d!, i);
-                    }
-                  },
-                  child: Container(
-                    decoration: BoxDecoration(
-                      color: _color(_level(s), cellHasData),
-                      borderRadius: BorderRadius.circular(4),
-                      border: isSelected && cellHasData
-                          ? Border.all(color: AppColors.primaryText, width: 2)
-                          : null,
-                    ),
-                  ),
-                );
-              },
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        /// YEAR GRID
+        SizedBox(
+          height: 110,
+          child: GridView.builder(
+            scrollDirection: Axis.horizontal,
+            itemCount: 365,
+            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: 7,
+              mainAxisSpacing: 4,
+              crossAxisSpacing: 4,
             ),
+            itemBuilder: (_, i) {
+              final d = i < widget.days.length ? widget.days[i] : null;
+              final isSelected = _selectedIndex == i;
+
+              return GestureDetector(
+                onTap: () => setState(() => _selectedIndex = i),
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: _cellColor(d),
+                    borderRadius: BorderRadius.circular(4),
+                    border: isSelected
+                        ? Border.all(
+                            color: AppColors.primaryText,
+                            width: 2,
+                          )
+                        : null,
+                  ),
+                ),
+              );
+            },
           ),
         ),
-        if (!hasData)
+
+        /// NO DATA TEXT
+        if (!hasAnyData)
           const Padding(
             padding: EdgeInsets.only(top: 8),
             child: Text(
               "No data recorded for this period",
-              style: TextStyle(color: AppColors.mutedText, fontSize: 12),
+              style: TextStyle(
+                color: AppColors.mutedText,
+                fontSize: 12,
+              ),
+            ),
+          ),
+
+        /// INTENSITY LEGEND
+        Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  GestureDetector(
+                    onTap: () => setState(() => _selectedLegendCell = _selectedLegendCell == 0 ? null : 0),
+                    child: _LegendCell(color: AppColors.gridInactive),
+                  ),
+                  const SizedBox(width: 4),
+                  GestureDetector(
+                    onTap: () => setState(() => _selectedLegendCell = _selectedLegendCell == 1 ? null : 1),
+                    child: _LegendCell(color: AppColors.gridMuted),
+                  ),
+                  const SizedBox(width: 4),
+                  GestureDetector(
+                    onTap: () => setState(() => _selectedLegendCell = _selectedLegendCell == 2 ? null : 2),
+                    child: _LegendCell(color: AppColors.gridStandard),
+                  ),
+                  const SizedBox(width: 4),
+                  GestureDetector(
+                    onTap: () => setState(() => _selectedLegendCell = _selectedLegendCell == 3 ? null : 3),
+                    child: _LegendCell(color: AppColors.gridHigh),
+                  ),
+                ],
+              ),
+              if (_selectedLegendCell != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 4),
+                  child: Text(
+                    ["No data", "Low", "Medium", "High"][_selectedLegendCell!],
+                    style: const TextStyle(
+                      color: AppColors.mutedText,
+                      fontSize: 11,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+
+        
+
+        /// DETAIL CARD BELOW GRID
+        if (_selectedIndex != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 12),
+            child: _TooltipCard(
+              index: _selectedIndex!,
+              day: selectedDay,
+              mode: widget.mode,
             ),
           ),
       ],
@@ -139,140 +206,211 @@ class _YearGridState extends State<YearGrid> {
   }
 }
 
-class _TooltipContent extends StatelessWidget {
-  final DaySummary d;
-  final int mode;
-
-  const _TooltipContent({required this.d, required this.mode});
+class _LegendCell extends StatelessWidget {
+  final Color color;
+  const _LegendCell({required this.color});
 
   @override
   Widget build(BuildContext context) {
-    return IgnorePointer(
-      child: Material(
-        color: Colors.transparent,
-        child: Container(
-          width: 220,
-          padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(
-            color: AppColors.tooltipSurface,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: AppColors.divider),
-            boxShadow: const [
-              BoxShadow(
-                color: Colors.black26,
-                blurRadius: 10,
-                offset: Offset(0, 4),
-              ),
-            ],
-          ),
-          child: DefaultTextStyle(
-            style: const TextStyle(color: AppColors.primaryText, fontSize: 12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  d.date.toString().split(' ')[0],
-                  style: const TextStyle(
-                    fontWeight: FontWeight.bold,
-                    color: AppColors.primaryText,
-                  ),
-                ),
-                const Divider(color: AppColors.divider),
-                if (mode == 0) ...[
-                  // Fitness Tab
-                  _buildMetric("Score", d.score),
-                  _buildMetric("Steps", d.steps),
-                  _buildMetric("Active Minutes", d.activeMinutes),
-                  _buildMetric("Distance", d.distance, suffix: "m"),
-                  _buildMetric("Avg Pace", d.pace, suffix: " min/km"),
-                ],
-                if (mode == 1) ...[
-                  // Screen Tab
-                  _buildMetric("Screen Time", d.screenMinutes, suffix: " min"),
-                  _buildMetric("Unlocks", d.unlocks),
-                  _buildMetric("Avg Session", d.sessionLength, suffix: " min"),
-                ],
-                if (mode == 2) ...[
-                  // Combined Tab
-                  _buildMetric("Score", d.score),
-                  _buildMetric("Steps", d.steps),
-                  _buildMetric("Screen Time", d.screenMinutes, suffix: " min"),
-                  _buildLabel("Fitness", d.hasFitnessData ? "Recorded" : "Fitness data unavailable"),
-                  _buildLabel("Screen", d.hasScreenData ? "Recorded" : "Screen data unavailable"),
-                ],
-              ],
-            ),
-          ),
-        ),
+    return Container(
+      width: 12,
+      height: 12,
+      decoration: BoxDecoration(
+        color: color,
+        borderRadius: BorderRadius.circular(3),
       ),
     );
   }
+}
 
-  Widget _buildMetric(String label, dynamic value, {String suffix = ""}) {
+class _LegendRow extends StatelessWidget {
+  final Color color;
+  final String label;
+  final String desc;
+
+  const _LegendRow({
+    required this.color,
+    required this.label,
+    required this.desc,
+  });
+
+  @override
+  Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 2),
+      padding: const EdgeInsets.symmetric(vertical: 6),
       child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(
-            label,
-            style: const TextStyle(color: AppColors.mutedText, fontSize: 12),
+          Container(
+            width: 10,
+            height: 10,
+            decoration: BoxDecoration(
+              color: color,
+              borderRadius: BorderRadius.circular(3),
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              label,
+              style: const TextStyle(
+                color: AppColors.primaryText,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
           ),
           Text(
-            "${value ?? 'Not recorded'}$suffix",
-            style: const TextStyle(
-              color: AppColors.primaryText,
-              fontSize: 12,
-              fontWeight: FontWeight.w500,
-            ),
+            "— $desc",
+            style: const TextStyle(color: AppColors.mutedText),
           ),
         ],
       ),
     );
   }
-
-  Widget _buildLabel(String label, String status) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 2),
-      child: Text(
-        "$label: $status",
-        style: const TextStyle(color: AppColors.mutedText, fontSize: 11),
-      ),
-    );
-  }
 }
 
+class _TooltipCard extends StatelessWidget {
+  final DaySummary? day;
+  final int index;
+  final int mode;
 
+  const _TooltipCard({
+    required this.day,
+    required this.index,
+    required this.mode,
+  });
 
-class _AnimatedTooltip extends StatefulWidget {
-  final Widget child;
-  const _AnimatedTooltip({required this.child});
-  @override
-  State<_AnimatedTooltip> createState() => _AnimatedTooltipState();
-}
-
-class _AnimatedTooltipState extends State<_AnimatedTooltip> {
-  bool _visible = false;
-  @override
-  void initState() {
-    super.initState();
-    Future.microtask(() {
-      if (mounted) setState(() => _visible = true);
-    });
+  String _intensityLabel() {
+    if (day == null || !day!.hasAnyData) return "No data";
+    final score = day!.score ?? 0;
+    if (score > 70) return "High";
+    if (score > 45) return "Medium";
+    if (score > 25) return "Low";
+    return "No data";
   }
 
   @override
   Widget build(BuildContext context) {
-    return AnimatedOpacity(
-      opacity: _visible ? 1 : 0,
-      duration: const Duration(milliseconds: 150),
-      curve: Curves.easeOut,
-      child: AnimatedScale(
-        scale: _visible ? 1 : 0.95,
-        duration: const Duration(milliseconds: 150),
-        curve: Curves.easeOut,
-        child: widget.child,
+    final now = DateTime.now();
+    final date = DateTime(now.year, 1, 1).add(Duration(days: index));
+    final hasData = day?.hasAnyData ?? false;
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: AppColors.tooltipSurface,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AppColors.divider),
+      ),
+      child: DefaultTextStyle(
+        style: const TextStyle(
+          color: AppColors.primaryText,
+          fontSize: 12,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              date.toString().split(' ')[0],
+              style: const TextStyle(fontWeight: FontWeight.w600),
+            ),
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Text(
+                _intensityLabel(),
+                style: const TextStyle(
+                  color: AppColors.mutedText,
+                  fontSize: 11,
+                ),
+              ),
+            ),
+            const Divider(color: AppColors.divider),
+            if (mode == 0) _fitness(hasData),
+            if (mode == 1) _screen(hasData),
+            if (mode == 2) _combined(hasData),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _fitness(bool hasData) => Column(
+        children: [
+          const Text(
+            "Fitness",
+            style: TextStyle(
+              fontWeight: FontWeight.w600,
+              color: AppColors.primaryText,
+              fontSize: 13,
+            ),
+          ),
+          const SizedBox(height: 8),
+          _metric("Score", hasData ? day?.score : null),
+          _metric("Steps", hasData ? day?.steps : null),
+          _metric("Distance", hasData ? day?.distance : null, suffix: " m"),
+          _metric("Active Minutes", hasData ? day?.activeMinutes : null),
+          _metric("Pace (Avg Pace)", hasData ? day?.pace : null, suffix: " min/km"),
+          _metric("Streak", null),
+        ],
+      );
+
+  Widget _screen(bool hasData) => Column(
+        children: [
+          const Text(
+            "Screen",
+            style: TextStyle(
+              fontWeight: FontWeight.w600,
+              color: AppColors.primaryText,
+              fontSize: 13,
+            ),
+          ),
+          const SizedBox(height: 8),
+          _metric("Total Screen Time", hasData ? day?.screenMinutes : null, suffix: " min"),
+          _metric("Unlock Count", hasData ? day?.unlocks : null),
+          _metric("Average Session Length", hasData ? day?.sessionLength : null, suffix: " min"),
+          _metric("Pickups per hour", null),
+          _metric("Top App", null),
+          _metric("Peak Usage Window", null),
+        ],
+      );
+
+  Widget _combined(bool hasData) => Column(
+        children: [
+          const Text(
+            "Combined",
+            style: TextStyle(
+              fontWeight: FontWeight.w600,
+              color: AppColors.primaryText,
+              fontSize: 13,
+            ),
+          ),
+          const SizedBox(height: 8),
+          _metric("Score", hasData ? day?.score : null),
+          _metric("Steps", hasData ? day?.steps : null),
+          _metric("Active", hasData ? day?.activeMinutes : null),
+          _metric("Screen", hasData ? day?.screenMinutes : null, suffix: " min"),
+          _metric("Unlocks", hasData ? day?.unlocks : null),
+          _metric("Streak", null),
+        ],
+      );
+
+  Widget _metric(String label, dynamic value, {String suffix = ""}) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 2),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text(label, style: const TextStyle(color: AppColors.mutedText)),
+          Text(
+            value != null ? "$value$suffix" : "—",
+            style: TextStyle(
+              color: value != null
+                  ? AppColors.primaryText
+                  : AppColors.mutedText,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+        ],
       ),
     );
   }

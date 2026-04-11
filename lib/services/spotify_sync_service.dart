@@ -1,19 +1,61 @@
 import 'dart:async';
+import 'dart:convert';
+import 'package:flutter/services.dart';
 
 class SpotifySyncService {
-  static final _controller = StreamController<SpotifyState>.broadcast();
-  static Stream<SpotifyState> get stream => _controller.stream;
+  static const MethodChannel _channel = MethodChannel('track_grid/spotify');
+  static final _controller = StreamController<SpotifyState?>.broadcast();
+  static Stream<SpotifyState?> get stream => _controller.stream;
+  
+  static SpotifyState? _currentState;
+  static Timer? _connectionTimer;
 
-  static void startMockSync() {
-    Timer.periodic(const Duration(seconds: 5), (timer) {
-      final songs = [
-        SpotifyState("Starboy", "The Weeknd", true),
-        SpotifyState("Blinding Lights", "The Weeknd", true),
-        SpotifyState("One Dance", "Drake", true),
-        SpotifyState("Stay", "The Kid LAROI", true),
-      ];
-      _controller.add(songs[timer.tick % songs.length]);
+  static Future<void> connect() async {
+    try {
+      final result = await _channel.invokeMethod('connectSpotify');
+      if (result == true) {
+        _startListening();
+      }
+    } catch (e) {
+      _controller.add(null);
+    }
+  }
+
+  static void _startListening() {
+    _connectionTimer?.cancel();
+    _connectionTimer = Timer.periodic(const Duration(seconds: 2), (timer) async {
+      try {
+        final result = await _channel.invokeMethod('getCurrentPlayback');
+        if (result != null) {
+          final data = Map<String, dynamic>.from(result);
+          final state = SpotifyState(
+            data['title'] ?? '',
+            data['artist'] ?? '',
+            data['isPlaying'] ?? false,
+          );
+          _currentState = state;
+          _controller.add(state);
+        } else {
+          _currentState = null;
+          _controller.add(null);
+        }
+      } catch (e) {
+        _controller.add(_currentState);
+      }
     });
+  }
+
+  static Future<void> togglePlayback() async {
+    try {
+      await _channel.invokeMethod('togglePlayback');
+    } catch (e) {
+      // Silent error handling
+    }
+  }
+
+  static void dispose() {
+    _connectionTimer?.cancel();
+    _controller.close();
   }
 }
 
