@@ -18,7 +18,7 @@ A fitness activity and screen usage tracking app that helps users reflect on the
 - Body Sensors (heart rate, health metrics)
 - Health Connect (unified health data)
 
-## Getting Started
+## Getting Started..
 
 1. Clone the repository
 2. Run `flutter pub get`
